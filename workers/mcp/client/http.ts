@@ -1,0 +1,61 @@
+import type { Config, ApiClient } from "../types/index.js"
+import { createAuthManager } from "./auth.js"
+
+const buildUrl = (baseUrl: string, path: string, params?: Record<string, string>): string => {
+	const url = new URL(path, baseUrl)
+	if (params) {
+		for (const [key, value] of Object.entries(params)) {
+			url.searchParams.set(key, value)
+		}
+	}
+	return url.toString()
+}
+
+export const createApiClient = (config: Config): ApiClient => {
+	const auth = createAuthManager(config)
+
+	const request = async <T = unknown>(
+		method: string,
+		path: string,
+		body?: unknown,
+		params?: Record<string, string>,
+	): Promise<T> => {
+		const token = await auth.getToken()
+		const url = buildUrl(config.baseUrl, path, params)
+
+		const response = await fetch(url, {
+			method,
+			headers: {
+				"Authorization": `Bearer ${token}`,
+				...(body !== undefined ? { "Content-Type": "application/json" } : {}),
+			},
+			...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+		})
+
+		if (response.status === 401) {
+			auth.clearToken()
+			throw new Error("Unauthorized — token expired or invalid credentials")
+		}
+
+		if (!response.ok) {
+			const text = await response.text().catch(() => "")
+			throw new Error(`API error ${response.status}: ${text}`)
+		}
+
+		const text = await response.text()
+		if (!text) return undefined as T
+
+		return JSON.parse(text) as T
+	}
+
+	return {
+		get: <T = unknown>(path: string, params?: Record<string, string>) =>
+			request<T>("GET", path, undefined, params),
+		post: <T = unknown>(path: string, body?: unknown, params?: Record<string, string>) =>
+			request<T>("POST", path, body, params),
+		put: <T = unknown>(path: string, body?: unknown, params?: Record<string, string>) =>
+			request<T>("PUT", path, body, params),
+		del: <T = unknown>(path: string, params?: Record<string, string>) =>
+			request<T>("DELETE", path, undefined, params),
+	}
+}

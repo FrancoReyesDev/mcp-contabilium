@@ -5,11 +5,26 @@
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
 	"name": "mcp-contabilium",
+	"account_id": "b80cae5df4b42938c936c16f09b84861",
 	"compatibility_date": "2025-04-04",
 	"main": "./workers/app.ts",
 	"vars": {
-		"VALUE_FROM_CLOUDFLARE": "Hello from Cloudflare"
+		"CONTABILIUM_COUNTRY": "ar"
 	},
+	"durable_objects": {
+		"bindings": [
+			{
+				"name": "MCP_OBJECT",
+				"class_name": "ContabiliumMCP"
+			}
+		]
+	},
+	"migrations": [
+		{
+			"tag": "v1",
+			"new_sqlite_classes": ["ContabiliumMCP"]
+		}
+	],
 	"observability": {
 		"enabled": true
 	},
