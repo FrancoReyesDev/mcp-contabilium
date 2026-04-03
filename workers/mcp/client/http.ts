@@ -1,5 +1,7 @@
 import type { Config, ApiClient } from "../types/index.js"
+import { RATE_LIMITS } from "../types/index.js"
 import { createAuthManager } from "./auth.js"
+import { createRateLimiter } from "./rate-limiter.js"
 
 const buildUrl = (baseUrl: string, path: string, params?: Record<string, string>): string => {
 	const url = new URL(path, baseUrl)
@@ -13,6 +15,8 @@ const buildUrl = (baseUrl: string, path: string, params?: Record<string, string>
 
 export const createApiClient = (config: Config): ApiClient => {
 	const auth = createAuthManager(config)
+	const { tokens, windowMs } = RATE_LIMITS[config.country]
+	const rateLimiter = createRateLimiter(tokens, windowMs)
 
 	const request = async <T = unknown>(
 		method: string,
@@ -20,6 +24,7 @@ export const createApiClient = (config: Config): ApiClient => {
 		body?: unknown,
 		params?: Record<string, string>,
 	): Promise<T> => {
+		await rateLimiter()
 		const token = await auth.getToken()
 		const url = buildUrl(config.baseUrl, path, params)
 

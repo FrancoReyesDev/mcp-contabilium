@@ -1,7 +1,8 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
 import { z } from "zod"
 import type { ApiClient, PaginatedResponse, ComprobanteListItem } from "../types/index.js"
-import { jsonResponse, paginatedResponse, errorResponse } from "./helpers.js"
+import type { PaginationStore } from "./pagination-store.js"
+import { jsonResponse, paginatedResponse } from "./helpers.js"
 
 const parseJsonBody = (jsonString: string): unknown => {
 	try {
@@ -11,24 +12,27 @@ const parseJsonBody = (jsonString: string): unknown => {
 	}
 }
 
-export const registerComprobantesTools = (server: McpServer, client: ApiClient) => {
+export const registerComprobantesTools = (server: McpServer, client: ApiClient, store: PaginationStore) => {
 	server.registerTool("buscar_comprobantes", {
-		description: "Search invoices/vouchers by date range and optional text filter. Returns paginated results.",
+		description: "Search invoices/vouchers by date range and optional text filter. Returns paginated results. WARNING: each voucher is large, use a small pageSize (e.g. 5-10) to avoid exceeding response limits.",
 		inputSchema: {
 			fechaDesde: z.string().optional().describe("Start date (YYYY-MM-DD)"),
 			fechaHasta: z.string().optional().describe("End date (YYYY-MM-DD)"),
 			filtro: z.string().optional().describe("Text filter"),
 			page: z.number().optional().describe("Page number"),
+			pageSize: z.number().optional().describe("Results per page (API default 50 — use 5-10 to avoid large responses)"),
 		},
 		annotations: { readOnlyHint: true },
-	}, async ({ fechaDesde, fechaHasta, filtro, page }) => {
+	}, async ({ fechaDesde, fechaHasta, filtro, page, pageSize }) => {
 		const params: Record<string, string> = {}
 		if (fechaDesde) params.fechaDesde = fechaDesde
 		if (fechaHasta) params.fechaHasta = fechaHasta
 		if (filtro) params.filtro = filtro
 		if (page) params.page = String(page)
-		const data = await client.get<PaginatedResponse<ComprobanteListItem>>("/api/comprobantes/search", params)
-		return paginatedResponse(data, "Vouchers")
+		if (pageSize) params.pageSize = String(pageSize)
+		const endpoint = "/api/comprobantes/search"
+		const data = await client.get<PaginatedResponse<ComprobanteListItem>>(endpoint, params)
+		return paginatedResponse(data, "Vouchers", page ?? 1, store, endpoint, params)
 	})
 
 	server.registerTool("get_comprobante", {

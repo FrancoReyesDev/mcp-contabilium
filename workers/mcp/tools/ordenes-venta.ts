@@ -62,4 +62,15 @@ export const registerOrdenesVentaTools = (server: McpServer, client: ApiClient) 
 		const data = await client.get("/api/ordenesventa/emitirFE", { nro, idIntegracion: String(idIntegracion) })
 		return jsonResponse(data)
 	})
+
+	server.registerTool("enviar_venta_ecommerce", {
+		description: "Send an ecommerce sale (from marketplace/store) to Contabilium. Creates a sales order from external sale data. Requires JSON string with Cliente, Items, IDIntegracion.",
+		inputSchema: {
+			json: z.string().describe('JSON string: { "Cliente": { "Nombre": "...", "Apellido": "...", "TipoDocumento": "DNI", "Documento": "...", "Email": "...", ... }, "Items": [{ "Codigo": "SKU", "Cantidad": 1, "PrecioUnitario": 100 }], "IDIntegracion": 123, ... }'),
+		},
+	}, async ({ json }) => {
+		const body = JSON.parse(json)
+		const data = await client.post("/notificador/ecommerce", body)
+		return jsonResponse(data)
+	})
 }

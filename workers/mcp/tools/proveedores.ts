@@ -17,14 +17,17 @@ export const registerProveedoresTools = (server: McpServer, client: ApiClient) =
 		description: "Create a new supplier. Returns the created supplier with its ID.",
 		inputSchema: {
 			RazonSocial: z.string().describe("Business name"),
-			CUIT: z.string().optional().describe("Tax ID (CUIT)"),
+			NombreFantasia: z.string().optional().describe("Trade name"),
+			CondicionIva: z.string().optional().describe("Tax condition: RI, MO, CF, EX, etc."),
+			TipoDoc: z.string().optional().describe("Document type: DNI, CUIT, CUIL"),
+			NroDoc: z.string().optional().describe("Document number"),
 			Domicilio: z.string().optional().describe("Address"),
 			Telefono: z.string().optional().describe("Phone number"),
 			Email: z.string().optional().describe("Email address"),
+			Codigo: z.string().optional().describe("Supplier code"),
 			IdProvincia: z.number().optional().describe("Province ID"),
 			IdCiudad: z.number().optional().describe("City ID"),
 		},
-		annotations: { destructiveHint: false },
 	}, async (params) => {
 		const data = await client.post("/api/proveedores/crear", params)
 		return jsonResponse(data)
@@ -35,14 +38,17 @@ export const registerProveedoresTools = (server: McpServer, client: ApiClient) =
 		inputSchema: {
 			Id: z.number().describe("Supplier ID"),
 			RazonSocial: z.string().describe("Business name"),
-			CUIT: z.string().optional().describe("Tax ID (CUIT)"),
+			NombreFantasia: z.string().optional().describe("Trade name"),
+			CondicionIva: z.string().optional().describe("Tax condition"),
+			TipoDoc: z.string().optional().describe("Document type"),
+			NroDoc: z.string().optional().describe("Document number"),
 			Domicilio: z.string().optional().describe("Address"),
 			Telefono: z.string().optional().describe("Phone number"),
 			Email: z.string().optional().describe("Email address"),
+			Codigo: z.string().optional().describe("Supplier code"),
 			IdProvincia: z.number().optional().describe("Province ID"),
 			IdCiudad: z.number().optional().describe("City ID"),
 		},
-		annotations: { destructiveHint: false },
 	}, async (params) => {
 		const data = await client.put("/api/proveedores/actualizar", params)
 		return jsonResponse(data)

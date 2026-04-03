@@ -1,4 +1,5 @@
 import type { PaginatedResponse } from "../types/index.js"
+import type { PaginationStore } from "./pagination-store.js"
 
 export const textResponse = (text: string) => ({
 	content: [{ type: "text" as const, text }],
@@ -13,13 +14,28 @@ export const jsonResponse = (data: unknown) => ({
 	content: [{ type: "text" as const, text: JSON.stringify(data, null, 2) }],
 })
 
-export const paginatedResponse = <T>(data: PaginatedResponse<T>, label: string) => {
+export const paginatedResponse = <T>(
+	data: PaginatedResponse<T>,
+	label: string,
+	currentPage: number,
+	store?: PaginationStore,
+	endpoint?: string,
+	params?: Record<string, string>,
+) => {
 	if (!data.Items || data.Items.length === 0) {
 		return textResponse(`No ${label} found.`)
 	}
-	const header = `${label} (${data.Items.length} of ${data.TotalItems}, page ${data.TotalPage})`
+
+	const hasMore = currentPage < data.TotalPage
+	const header = `${label} (page ${currentPage} of ${data.TotalPage}, ${data.TotalItems} total)`
 	const body = JSON.stringify(data.Items, null, 2)
-	return textResponse(`## ${header}\n\n${body}`)
+	const footer = hasMore ? `\n\nUse \`siguiente_pagina\` to get page ${currentPage + 1}.` : ""
+
+	if (store && endpoint && params) {
+		store.set({ endpoint, params, currentPage, totalPages: data.TotalPage })
+	}
+
+	return textResponse(`## ${header}\n\n${body}${footer}`)
 }
 
 export const formatList = (items: unknown[], label: string) => {
