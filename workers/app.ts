@@ -1,32 +1,14 @@
-import { createRequestHandler } from "react-router";
-import { ContabiliumMCP } from "./mcp/index.js";
+import { createOAuthProvider } from "./oauth/index.js"
 
-export { ContabiliumMCP }
+export { ContabiliumMCP } from "./mcp/index.js"
 
 declare module "react-router" {
 	export interface AppLoadContext {
 		cloudflare: {
-			env: Env;
-			ctx: ExecutionContext;
-		};
+			env: Env
+			ctx: ExecutionContext
+		}
 	}
 }
 
-const requestHandler = createRequestHandler(
-	() => import("virtual:react-router/server-build"),
-	import.meta.env.MODE
-);
-
-export default {
-	async fetch(request, env, ctx) {
-		const url = new URL(request.url);
-
-		if (url.pathname.startsWith("/mcp")) {
-			return (ContabiliumMCP as any).serve("/mcp").fetch(request, env, ctx);
-		}
-
-		return requestHandler(request, {
-			cloudflare: { env, ctx },
-		});
-	},
-} satisfies ExportedHandler<Env>;
+export default createOAuthProvider()

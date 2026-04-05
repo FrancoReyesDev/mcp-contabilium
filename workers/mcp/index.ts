@@ -3,8 +3,16 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
 import { createApiClient } from "./client/index.js"
 import { registerAllTools } from "./tools/index.js"
 import { createPaginationStore } from "./tools/pagination-store.js"
+import { runWithCredentialGuard } from "./credential-guard.js"
 import { BASE_URLS, RATE_LIMITS } from "./types/index.js"
-import type { Country } from "./types/index.js"
+import type { ApiClient, Country } from "./types/index.js"
+
+export type ContabiliumMCPProps = {
+	userId: string
+	clientId: string
+	clientSecret: string
+	country: Country
+}
 
 const USAGE_GUIDE = `# Contabilium MCP — Usage Guide
 
@@ -29,20 +37,36 @@ const USAGE_GUIDE = `# Contabilium MCP — Usage Guide
 - Use get_comprobante or get_orden_venta first to see the data structure before creating new ones.
 `
 
-export class ContabiliumMCP extends McpAgent<Env> {
+export class ContabiliumMCP extends McpAgent<Env, never, ContabiliumMCPProps> {
 	server = new McpServer({ name: "contabilium", version: "1.0.0" })
 
 	async init() {
-		const country = (this.env.CONTABILIUM_COUNTRY || "ar") as Country
-		const client = createApiClient({
-			clientId: this.env.CONTABILIUM_CLIENT_ID,
-			clientSecret: this.env.CONTABILIUM_CLIENT_SECRET,
-			country,
-			baseUrl: BASE_URLS[country],
+		const props = this.props
+		if (!props) throw new Error("ContabiliumMCP requires props (userId, clientId, clientSecret, country)")
+
+		const rawClient = createApiClient({
+			clientId: props.clientId,
+			clientSecret: props.clientSecret,
+			country: props.country,
+			baseUrl: BASE_URLS[props.country],
 		})
+
+		const guardCtx = {
+			userId: props.userId,
+			db: this.env.DB,
+			dashboardUrl: "/dashboard/credentials",
+		}
+
+		const client: ApiClient = {
+			get: (path, params) => runWithCredentialGuard(guardCtx, () => rawClient.get(path, params)),
+			post: (path, body, params) => runWithCredentialGuard(guardCtx, () => rawClient.post(path, body, params)),
+			put: (path, body, params) => runWithCredentialGuard(guardCtx, () => rawClient.put(path, body, params)),
+			del: (path, params) => runWithCredentialGuard(guardCtx, () => rawClient.del(path, params)),
+		}
+
 		const store = createPaginationStore()
 
-		const { tokens, windowMs } = RATE_LIMITS[country]
+		const { tokens, windowMs } = RATE_LIMITS[props.country]
 		this.server.resource(
 			"usage-guide",
 			"contabilium://usage-guide",
@@ -54,7 +78,7 @@ export class ContabiliumMCP extends McpAgent<Env> {
 				contents: [{
 					uri: "contabilium://usage-guide",
 					mimeType: "text/markdown",
-					text: USAGE_GUIDE + `\n## Current Config\n- Country: ${country}\n- Rate limit: ${tokens} req / ${windowMs / 1000}s\n`,
+					text: USAGE_GUIDE + `\n## Current Config\n- Country: ${props.country}\n- Rate limit: ${tokens} req / ${windowMs / 1000}s\n`,
 				}],
 			}),
 		)

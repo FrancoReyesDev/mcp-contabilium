@@ -9,8 +9,23 @@
 	"compatibility_date": "2025-04-04",
 	"main": "./workers/app.ts",
 	"vars": {
-		"CONTABILIUM_COUNTRY": "ar"
+		"CONTABILIUM_COUNTRY": "ar",
+		"BILLING_PROVIDER": "mock"
 	},
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "mcp-contabilium",
+			"database_id": "684a535c-c697-4eec-90de-459593e42a40",
+			"migrations_dir": "migrations"
+		}
+	],
+	"kv_namespaces": [
+		{
+			"binding": "OAUTH_KV",
+			"id": "aa917c303337442d9728b5a37c679d0e"
+		}
+	],
 	"durable_objects": {
 		"bindings": [
 			{

@@ -3,6 +3,13 @@ import { RATE_LIMITS } from "../types/index.js"
 import { createAuthManager } from "./auth.js"
 import { createRateLimiter } from "./rate-limiter.js"
 
+export class UnauthorizedError extends Error {
+	constructor() {
+		super("Contabilium credentials are no longer valid")
+		this.name = "UnauthorizedError"
+	}
+}
+
 const buildUrl = (baseUrl: string, path: string, params?: Record<string, string>): string => {
 	const url = new URL(path, baseUrl)
 	if (params) {
@@ -18,17 +25,16 @@ export const createApiClient = (config: Config): ApiClient => {
 	const { tokens, windowMs } = RATE_LIMITS[config.country]
 	const rateLimiter = createRateLimiter(tokens, windowMs)
 
-	const request = async <T = unknown>(
+	const doFetch = async (
 		method: string,
 		path: string,
 		body?: unknown,
 		params?: Record<string, string>,
-	): Promise<T> => {
+	): Promise<Response> => {
 		await rateLimiter()
 		const token = await auth.getToken()
 		const url = buildUrl(config.baseUrl, path, params)
-
-		const response = await fetch(url, {
+		return fetch(url, {
 			method,
 			headers: {
 				"Authorization": `Bearer ${token}`,
@@ -36,10 +42,22 @@ export const createApiClient = (config: Config): ApiClient => {
 			},
 			...(body !== undefined ? { body: JSON.stringify(body) } : {}),
 		})
+	}
+
+	const request = async <T = unknown>(
+		method: string,
+		path: string,
+		body?: unknown,
+		params?: Record<string, string>,
+	): Promise<T> => {
+		let response = await doFetch(method, path, body, params)
 
 		if (response.status === 401) {
 			auth.clearToken()
-			throw new Error("Unauthorized — token expired or invalid credentials")
+			response = await doFetch(method, path, body, params)
+			if (response.status === 401) {
+				throw new UnauthorizedError()
+			}
 		}
 
 		if (!response.ok) {
