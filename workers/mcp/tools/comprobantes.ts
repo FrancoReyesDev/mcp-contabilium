@@ -1,7 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
 import { z } from "zod"
 import type { ApiClient, PaginatedResponse, ComprobanteListItem } from "../types/index.js"
-import type { PaginationStore } from "./pagination-store.js"
 import { jsonResponse, paginatedResponse } from "./helpers.js"
 
 const parseJsonBody = (jsonString: string): unknown => {
@@ -12,7 +11,7 @@ const parseJsonBody = (jsonString: string): unknown => {
 	}
 }
 
-export const registerComprobantesTools = (server: McpServer, client: ApiClient, store: PaginationStore) => {
+export const registerComprobantesTools = (server: McpServer, client: ApiClient) => {
 	server.registerTool("buscar_comprobantes", {
 		description: "Search invoices/vouchers by date range and optional text filter. Returns paginated results. WARNING: each voucher is large, use a small pageSize (e.g. 5-10) to avoid exceeding response limits.",
 		inputSchema: {
@@ -32,7 +31,7 @@ export const registerComprobantesTools = (server: McpServer, client: ApiClient, 
 		if (pageSize) params.pageSize = String(pageSize)
 		const endpoint = "/api/comprobantes/search"
 		const data = await client.get<PaginatedResponse<ComprobanteListItem>>(endpoint, params)
-		return paginatedResponse(data, "Vouchers", page ?? 1, store, endpoint, params)
+		return paginatedResponse(data, "Vouchers", page ?? 1)
 	})
 
 	server.registerTool("get_comprobante", {

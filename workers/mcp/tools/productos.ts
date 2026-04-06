@@ -1,10 +1,9 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
 import { z } from "zod"
 import type { ApiClient, PaginatedResponse, Producto } from "../types/index.js"
-import type { PaginationStore } from "./pagination-store.js"
 import { jsonResponse, paginatedResponse } from "./helpers.js"
 
-export const registerProductosTools = (server: McpServer, client: ApiClient, store: PaginationStore) => {
+export const registerProductosTools = (server: McpServer, client: ApiClient) => {
 	server.registerTool("buscar_productos", {
 		description: "Search products/services. Filter by code, name, or barcode. Returns paginated results.",
 		inputSchema: {
@@ -20,7 +19,7 @@ export const registerProductosTools = (server: McpServer, client: ApiClient, sto
 		if (pageSize) params.pageSize = String(pageSize)
 		const endpoint = "/api/conceptos/search"
 		const data = await client.get<PaginatedResponse<Producto>>(endpoint, params)
-		return paginatedResponse(data, "Products", page ?? 1, store, endpoint, params)
+		return paginatedResponse(data, "Products", page ?? 1)
 	})
 
 	server.registerTool("get_producto", {

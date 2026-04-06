@@ -2,7 +2,6 @@ import { McpAgent } from "agents/mcp"
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
 import { createApiClient } from "./client/index.js"
 import { registerAllTools } from "./tools/index.js"
-import { createPaginationStore } from "./tools/pagination-store.js"
 import { runWithCredentialGuard } from "./credential-guard.js"
 import { BASE_URLS, RATE_LIMITS } from "./types/index.js"
 import type { ApiClient, Country } from "./types/index.js"
@@ -20,7 +19,6 @@ const USAGE_GUIDE = `# Contabilium MCP — Usage Guide
 - Search endpoints return paginated results. Use \`pageSize\` to control how many items per page.
 - Comprobantes (vouchers) are large objects — use pageSize 5-10 to avoid exceeding response limits.
 - Products and clients are smaller — pageSize 10-25 works well.
-- After any paginated search, use \`siguiente_pagina\` to get the next page without repeating filters.
 
 ## Rate Limits
 - Argentina: 25 requests per 10 seconds
@@ -28,7 +26,7 @@ const USAGE_GUIDE = `# Contabilium MCP — Usage Guide
 - The server throttles automatically — if you hit the limit, the request waits (up to 30s) instead of failing.
 
 ## Tool Categories
-- **Read-only tools**: get_*, buscar_*, siguiente_pagina — safe to call anytime
+- **Read-only tools**: get_*, buscar_* — safe to call anytime
 - **Write tools**: crear_*, actualizar_*, modificar_*, movimiento_* — modify data, use with care
 - **Destructive tools**: eliminar_*, cancelar_* — cannot be undone
 
@@ -54,7 +52,7 @@ export class ContabiliumMCP extends McpAgent<Env, never, ContabiliumMCPProps> {
 		const guardCtx = {
 			userId: props.userId,
 			db: this.env.DB,
-			dashboardUrl: "/dashboard/credentials",
+			dashboardUrl: "/dashboard",
 		}
 
 		const client: ApiClient = {
@@ -63,8 +61,6 @@ export class ContabiliumMCP extends McpAgent<Env, never, ContabiliumMCPProps> {
 			put: (path, body, params) => runWithCredentialGuard(guardCtx, () => rawClient.put(path, body, params)),
 			del: (path, params) => runWithCredentialGuard(guardCtx, () => rawClient.del(path, params)),
 		}
-
-		const store = createPaginationStore()
 
 		const { tokens, windowMs } = RATE_LIMITS[props.country]
 		this.server.resource(
@@ -83,6 +79,6 @@ export class ContabiliumMCP extends McpAgent<Env, never, ContabiliumMCPProps> {
 			}),
 		)
 
-		registerAllTools(this.server, client, store)
+		registerAllTools(this.server, client)
 	}
 }

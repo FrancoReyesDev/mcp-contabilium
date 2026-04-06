@@ -1,10 +1,9 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
 import { z } from "zod"
 import type { ApiClient, PaginatedResponse, StockItem } from "../types/index.js"
-import type { PaginationStore } from "./pagination-store.js"
 import { jsonResponse, paginatedResponse } from "./helpers.js"
 
-export const registerInventariosTools = (server: McpServer, client: ApiClient, store: PaginationStore) => {
+export const registerInventariosTools = (server: McpServer, client: ApiClient) => {
 	server.registerTool("get_depositos", {
 		description: "List all warehouse deposits/locations.",
 		annotations: { readOnlyHint: true },
@@ -27,7 +26,7 @@ export const registerInventariosTools = (server: McpServer, client: ApiClient, s
 		if (pageSize) params.pageSize = String(pageSize)
 		const endpoint = "/api/inventarios/getStockByDeposito"
 		const data = await client.get<PaginatedResponse<StockItem>>(endpoint, params)
-		return paginatedResponse(data, "Stock", page ?? 1, store, endpoint, params)
+		return paginatedResponse(data, "Stock", page ?? 1)
 	})
 
 	server.registerTool("get_stock_por_sku", {

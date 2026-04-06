@@ -1,3 +1,4 @@
+import pRetry, { AbortError } from "p-retry"
 import type { Config, ApiClient } from "../types/index.js"
 import { RATE_LIMITS } from "../types/index.js"
 import { createAuthManager } from "./auth.js"
@@ -9,6 +10,8 @@ export class UnauthorizedError extends Error {
 		this.name = "UnauthorizedError"
 	}
 }
+
+const RETRYABLE_STATUSES = new Set([429, 500, 502, 503, 504])
 
 const buildUrl = (baseUrl: string, path: string, params?: Record<string, string>): string => {
 	const url = new URL(path, baseUrl)
@@ -50,24 +53,34 @@ export const createApiClient = (config: Config): ApiClient => {
 		body?: unknown,
 		params?: Record<string, string>,
 	): Promise<T> => {
-		let response = await doFetch(method, path, body, params)
+		const response = await pRetry(
+			async () => {
+				const res = await doFetch(method, path, body, params)
 
-		if (response.status === 401) {
-			auth.clearToken()
-			response = await doFetch(method, path, body, params)
-			if (response.status === 401) {
-				throw new UnauthorizedError()
-			}
-		}
+				if (res.status === 401) {
+					auth.clearToken()
+					const retry = await doFetch(method, path, body, params)
+					if (retry.status === 401) throw new AbortError(new UnauthorizedError())
+					return retry
+				}
 
-		if (!response.ok) {
-			const text = await response.text().catch(() => "")
-			throw new Error(`API error ${response.status}: ${text}`)
-		}
+				if (RETRYABLE_STATUSES.has(res.status)) {
+					const text = await res.text().catch(() => "")
+					throw new Error(`API error ${res.status}: ${text}`)
+				}
+
+				if (!res.ok) {
+					const text = await res.text().catch(() => "")
+					throw new AbortError(`API error ${res.status}: ${text}`)
+				}
+
+				return res
+			},
+			{ retries: 3, minTimeout: 1000, factor: 2 },
+		)
 
 		const text = await response.text()
 		if (!text) return undefined as T
-
 		return JSON.parse(text) as T
 	}
 
