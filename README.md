@@ -1,79 +1,22 @@
-# Welcome to React Router!
+# MCP Contabilium
 
-A modern, production-ready template for building full-stack React applications using React Router.
+Conecta tu cuenta de Contabilium con ChatGPT, Claude o cualquier cliente MCP. Le pedís a la IA lo que necesitás y lo hace en tu cuenta: buscar un cliente, emitir una factura, ajustar el stock o cargar una orden de venta.
 
-## Features
+## Qué puede hacer
 
-- 🚀 Server-side rendering
-- ⚡️ Hot Module Replacement (HMR)
-- 📦 Asset bundling and optimization
-- 🔄 Data loading and mutations
-- 🔒 TypeScript by default
-- 🎉 TailwindCSS for styling
-- 📖 [React Router docs](https://reactrouter.com/)
+- **Clientes:** buscarlos, traer sus datos de AFIP, crearlos, editarlos y darlos de baja.
+- **Comprobantes:** buscarlos, emitir facturas (también ya cobradas), cobrarlas y bajar el PDF.
+- **Productos y precios:** buscarlos por nombre o código, crearlos, editarlos y consultar las listas de precio.
+- **Stock:** por depósito o por SKU, ajustes, movimientos entre depósitos y las últimas novedades.
+- **Órdenes de venta y de compra:** buscarlas, crear y cancelar órdenes de venta, facturarlas y enviar las ventas del e-commerce.
+- **Proveedores y cobranzas.**
 
-## Getting Started
+## Cómo conectarlo
 
-### Installation
+1. En tu cliente (ChatGPT, Claude o cualquiera que soporte MCP), agregá este conector: `https://mcp-contabilium.fdreyes-dev.workers.dev/mcp`
+2. Se abre una ventana: entrá con tu email y tu contraseña de Contabilium.
+3. Ya le podés pedir cosas sobre tu cuenta.
 
-Install the dependencies:
+## Tus datos
 
-```bash
-npm install
-```
-
-### Development
-
-Start the development server with HMR:
-
-```bash
-npm run dev
-```
-
-Your application will be available at `http://localhost:5173`.
-
-## Previewing the Production Build
-
-Preview the production build locally:
-
-```bash
-npm run preview
-```
-
-## Building for Production
-
-Create a production build:
-
-```bash
-npm run build
-```
-
-## Deployment
-
-Deployment is done using the Wrangler CLI.
-
-To build and deploy directly to production:
-
-```sh
-npm run deploy
-```
-
-To deploy a preview URL:
-
-```sh
-npx wrangler versions upload
-```
-
-You can then promote a version to production after verification or roll it out progressively.
-
-```sh
-npx wrangler versions deploy
-```
-
-## Styling
-
-This template comes with [Tailwind CSS](https://tailwindcss.com/) already configured for a simple default starting experience. You can use whatever CSS framework you prefer.
-
----
-
-Built with ❤️ using React Router.
+Tus credenciales se guardan cifradas (AES-256-GCM) y sólo se usan para hablar con la API de Contabilium en tu nombre.
